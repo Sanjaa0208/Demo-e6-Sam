@@ -352,12 +352,19 @@ function initScene() {
 
     createBackgroundShader();
 
-    renderer = new THREE.WebGLRenderer({
-        canvas: canvas,
-        antialias: true,
-        alpha: false,
-        powerPreference: "high-performance"
-    });
+    try {
+        renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true,
+            alpha: false,
+            powerPreference: "high-performance"
+        });
+    } catch (err) {
+        console.error('WebGL unavailable:', err);
+        renderer = null;
+        showWebGLNotice();
+        return;
+    }
     renderer.setSize(sizes.width, sizes.height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -625,8 +632,19 @@ function createBackgroundShader() {
     camera.add(bgMesh);
 }
 
+function showWebGLNotice() {
+    const note = document.createElement('div');
+    note.style.cssText = 'position:fixed;top:90px;right:60px;max-width:320px;z-index:50;' +
+        'padding:14px 18px;border:1px solid rgba(255,255,255,0.25);border-radius:8px;' +
+        'background:rgba(0,0,0,0.7);color:#d1d5db;font-size:13px;line-height:1.5;';
+    note.textContent = 'WebGL ажиллахгүй байна. Chrome → Settings → System → ' +
+        '"Use graphics acceleration when available"-г асааж, Chrome-оо дахин эхлүүлнэ үү.';
+    document.body.appendChild(note);
+}
+
 // ---------------- Resize ----------------
 function onWindowResize() {
+    if (!renderer) return;
     sizes.width = window.innerWidth;
     sizes.height = window.innerHeight;
     camera.aspect = sizes.width / sizes.height;
@@ -806,16 +824,18 @@ function animate() {
 
     updateSlides(currentScroll);
     updateGridDots(currentScroll);
-    renderer.render(scene, camera);
+    if (renderer) renderer.render(scene, camera);
 }
 
 // ---------------- Bootstrap ----------------
 function init() {
     splitTitlesIntoChars();
     initScene();
-    initLights();
-    createSparks();
-    loadModel();
+    if (renderer) {
+        initLights();
+        createSparks();
+        loadModel();
+    }
     onWindowResize();
     animate();
     setupNavigation();
